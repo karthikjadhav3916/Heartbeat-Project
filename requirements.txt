@@ -1,0 +1,5 @@
+flask==2.0.1
+numpy==1.21.0
+scikit-learn==0.24.2
+# MongoDB support (optional)
+# pymongo==4.0.2

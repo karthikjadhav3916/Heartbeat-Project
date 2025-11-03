@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard | HeartCare Analytics</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="header">
+        <div class="logo">
+            <i class="fas fa-heartbeat"></i>
+            <h1>HeartCare Analytics</h1>
+        </div>
+        <nav>
+            <a href="{{ url_for('home') }}" class="btn"><i class="fas fa-home"></i> Home</a>
+            <a href="{{ url_for('patients') }}" class="btn"><i class="fas fa-users"></i> Patients</a>
+            <a href="{{ url_for('dashboard') }}" class="btn"><i class="fas fa-chart-line"></i> Dashboard</a>
+        </nav>
+    </div>
+
+    <div class="container">
+        <h1><i class="fas fa-chart-line"></i> Analytics Dashboard</h1>
+        
+        <div class="dashboard">
+            <div class="stat-card">
+                <i class="fas fa-users"></i>
+                <div class="number">{{ stats.total_patients }}</div>
+                <p>Total Patients</p>
+            </div>
+            <div class="stat-card">
+                <i class="fas fa-exclamation-triangle"></i>
+                <div class="number">{{ stats.positive_cases }}</div>
+                <p>Positive Cases</p>
+            </div>
+            <div class="stat-card">
+                <i class="fas fa-check-circle"></i>
+                <div class="number">{{ stats.negative_cases }}</div>
+                <p>Negative Cases</p>
+            </div>
+            <div class="stat-card">
+                <i class="fas fa-heart"></i>
+                <div class="number">{{ stats.risk_percentage }}%</div>
+                <p>Risk Percentage</p>
+            </div>
+        </div>
+        
+        <div class="grid">
+            <div class="card">
+                <h2>Diagnosis Distribution</h2>
+                <div class="chart-container">
+                    <canvas id="diagnosisChart"></canvas>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h2>Monthly Diagnostics</h2>
+                <div class="chart-container">
+                    <canvas id="monthlyChart"></canvas>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card">
+            <h2>Age Distribution vs. Heart Disease</h2>
+            <div class="chart-container">
+                <canvas id="ageChart"></canvas>
+            </div>
+        </div>
+        
+        <div class="card">
+            <h2>BP and Cholesterol Correlation</h2>
+            <div class="chart-container">
+                <canvas id="scatterChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <p>&copy; 2025 HeartCare Analytics | Advanced Diagnostic Platform</p>
+    </footer>
+
+    <script>
+        // Diagnosis Distribution Chart
+        const diagnosisCtx = document.getElementById('diagnosisChart').getContext('2d');
+        new Chart(diagnosisCtx, {
+            type: 'pie',
+            data: {
+                labels: ['Positive Cases', 'Negative Cases'],
+                datasets: [{
+                    data: [{{ stats.positive_cases }}, {{ stats.negative_cases }}],
+                    backgroundColor: [
+                        'rgba(244, 67, 54, 0.7)',
+                        'rgba(76, 175, 80, 0.7)'
+                    ],
+                    borderColor: [
+                        'rgba(244, 67, 54, 1)',
+                        'rgba(76, 175, 80, 1)'
+                    ],
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom'
+                    }
+                }
+            }
+        });
+        
+        // Monthly Diagnostics Chart
+        const monthlyCtx = document.getElementById('monthlyChart').getContext('2d');
+        new Chart(monthlyCtx, {
+            type: 'bar',
+            data: {
+                labels: {{ monthly_stats.months|safe }},
+                datasets: [
+                    {
+                        label: 'Positive Cases',
+                        data: {{ monthly_stats.positive_cases|safe }},
+                        backgroundColor: 'rgba(244, 67, 54, 0.7)'
+                    },
+                    {
+                        label: 'Negative Cases',
+                        data: {{ monthly_stats.negative_cases|safe }},
+                        backgroundColor: 'rgba(76, 175, 80, 0.7)'
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    x: {
+                        stacked: false
+                    },
+                    y: {
+                        stacked: false,
+                        beginAtZero: true
+                    }
+                }
+            }
+        });
+        
+        // Age Distribution Chart
+        const ageCtx = document.getElementById('ageChart').getContext('2d');
+        new Chart(ageCtx, {
+            type: 'bar',
+            data: {
+                labels: {{ age_stats.age_groups|safe }},
+                datasets: [
+                    {
+                        label: 'Positive Cases',
+                        data: {{ age_stats.positive_cases|safe }},
+                        backgroundColor: 'rgba(244, 67, 54, 0.7)'
+                    },
+                    {
+                        label: 'Negative Cases',
+                        data: {{ age_stats.negative_cases|safe }},
+                        backgroundColor: 'rgba(76, 175, 80, 0.7)'
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true
+                    }
+                }
+            }
+        });
+        
+        // BP and Cholesterol Scatter Chart
+        const scatterCtx = document.getElementById('scatterChart').getContext('2d');
+        new Chart(scatterCtx, {
+            type: 'scatter',
+            data: {
+                datasets: [
+                    {
+                        label: 'Positive Cases',
+                        data: {{ scatter_data.positive|safe }},
+                        backgroundColor: 'rgba(244, 67, 54, 0.7)'
+                    },
+                    {
+                        label: 'Negative Cases',
+                        data: {{ scatter_data.negative|safe }},
+                        backgroundColor: 'rgba(76, 175, 80, 0.7)'
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    x: {
+                        title: {
+                            display: true,
+                            text: 'Resting Blood Pressure (mm Hg)'
+                        }
+                    },
+                    y: {
+                        title: {
+                            display: true,
+                            text: 'Cholesterol (mg/dl)'
+                        }
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>

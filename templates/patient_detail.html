@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Patient Details | HeartCare Analytics</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="header">
+        <div class="logo">
+            <i class="fas fa-heartbeat"></i>
+            <h1>HeartCare Analytics</h1>
+        </div>
+        <nav>
+            <a href="{{ url_for('home') }}" class="btn"><i class="fas fa-home"></i> Home</a>
+            <a href="{{ url_for('patients') }}" class="btn"><i class="fas fa-users"></i> Patients</a>
+            <a href="{{ url_for('dashboard') }}" class="btn"><i class="fas fa-chart-line"></i> Dashboard</a>
+        </nav>
+    </div>
+
+    <div class="container">
+        <div class="card">
+            <h2><i class="fas fa-user-md"></i> Patient Information</h2>
+            <div class="patient-header">
+                <h3>{{ patient.name }}</h3>
+                <p>Patient ID: {{ patient.patient_id }}</p>
+                <p>Age: {{ patient.age }} | Gender: {{ patient.gender }}</p>
+            </div>
+            
+            <div class="grid">
+                <div class="card">
+                    <h3>Latest Vital Signs</h3>
+                    <p><strong>Blood Pressure:</strong> {{ patient.latest_checkup.trestbps }} mm Hg</p>
+                    <p><strong>Cholesterol:</strong> {{ patient.latest_checkup.chol }} mg/dl</p>
+                    <p><strong>Max Heart Rate:</strong> {{ patient.latest_checkup.thalach }}</p>
+                    <p><strong>Last Check-up:</strong> {{ patient.latest_checkup.timestamp.strftime('%Y-%m-%d %H:%M') }}</p>
+                </div>
+                
+                <div class="card">
+                    <h3>Latest Diagnosis</h3>
+                    <div class="result {% if patient.latest_checkup.prediction == 1 %}result-positive{% else %}result-negative{% endif %}">
+                        <p class="result-text">
+                            <strong>{{ 'Positive (Heart Disease)' if patient.latest_checkup.prediction == 1 else 'Negative (No Heart Disease)' }}</strong>
+                        </p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h3>Medical History</h3>
+                <div class="chart-container">
+                    <canvas id="historyChart"></canvas>
+                </div>
+                
+                <h3>Previous Check-ups</h3>
+                <table class="history-table">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Blood Pressure</th>
+                            <th>Cholesterol</th>
+                            <th>Max Heart Rate</th>
+                            <th>Diagnosis</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for checkup in patient.history %}
+                        <tr>
+                            <td>{{ checkup.timestamp.strftime('%Y-%m-%d') }}</td>
+                            <td>{{ checkup.trestbps }}</td>
+                            <td>{{ checkup.chol }}</td>
+                            <td>{{ checkup.thalach }}</td>
+                            <td class="{% if checkup.prediction == 1 %}positive{% else %}negative{% endif %}">
+                                {{ 'Positive' if checkup.prediction == 1 else 'Negative' }}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            
+            <div class="patient-actions">
+                <a href="{{ url_for('patients') }}" class="btn"><i class="fas fa-arrow-left"></i> Back to Patients</a>
+                <a href="{{ url_for('edit_patient', patient_id=patient.patient_id) }}" class="btn"><i class="fas fa-edit"></i> Edit Information</a>
+                <button class="btn btn-danger" id="deletePatient"><i class="fas fa-trash"></i> Delete Records</button>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <p>&copy; 2023 HeartCare Analytics | Advanced Diagnostic Platform</p>
+    </footer>
+
+    <script>
+        // Chart for patient history
+        const ctx = document.getElementById('historyChart').getContext('2d');
+        const historyChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: [
+                    {% for checkup in patient.history %}
+                        '{{ checkup.timestamp.strftime('%Y-%m-%d') }}',
+                    {% endfor %}
+                ],
+                datasets: [
+                    {
+                        label: 'Blood Pressure',
+                        data: [
+                            {% for checkup in patient.history %}
+                                {{ checkup.trestbps }},
+                            {% endfor %}
+                        ],
+                        borderColor: 'rgba(255, 99, 132, 1)',
+                        backgroundColor: 'rgba(255, 99, 132, 0.2)',
+                        tension: 0.3
+                    },
+                    {
+                        label: 'Cholesterol',
+                        data: [
+                            {% for checkup in patient.history %}
+                                {{ checkup.chol }},
+                            {% endfor %}
+                        ],
+                        borderColor: 'rgba(54, 162, 235, 1)',
+                        backgroundColor: 'rgba(54, 162, 235, 0.2)',
+                        tension: 0.3
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false
+            }
+        });
+        
+        // Delete confirmation
+        document.getElementById('deletePatient').addEventListener('click', function() {
+            if (confirm('Are you sure you want to delete this patient record? This action cannot be undone.')) {
+                window.location.href = "{{ url_for('delete_patient', patient_id=patient.patient_id) }}";
+            }
+        });
+    </script>
+</body>
+</html>
